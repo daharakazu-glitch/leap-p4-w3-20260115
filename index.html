@@ -1,0 +1,1572 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LEAP 学習アプリ (P4 W3)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700&family=Tinos:wght@700&display=swap');
+
+        body {
+            background-color: #007BFF;
+            /* ビビットなブルー */
+            font-family: 'Noto Sans JP', sans-serif;
+        }
+
+        /* 英語フォントをTimes New Romanに設定 */
+        .font-english {
+            font-family: 'Tinos', 'Times New Roman', serif;
+            font-weight: 700;
+            font-size: 1.25rem;
+            /* 20px */
+            line-height: 1.75rem;
+            /* 28px */
+        }
+
+        .answer-span {
+            color: #DC2626;
+            /* 赤色 */
+            font-weight: 700;
+            display: none;
+        }
+
+        .underline-span {
+            text-decoration: underline;
+            text-underline-offset: 4px;
+            display: inline;
+        }
+
+        .show-answer .answer-span {
+            display: inline;
+        }
+
+        .show-answer .underline-span {
+            display: none;
+        }
+
+        .explanation {
+            display: none;
+            white-space: pre-wrap;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 10px 20px;
+            border-radius: 8px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s ease-in-out;
+        }
+
+        .btn-primary {
+            background-color: #3b82f6;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background-color: #2563eb;
+        }
+
+        .btn-secondary {
+            background-color: #6b7280;
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background-color: #4b5563;
+        }
+
+        /* モバイルでのボタン調整 */
+        @media (max-width: 640px) {
+            #control-panel {
+                padding: 0.5rem;
+            }
+
+            #control-panel button {
+                padding: 0.5rem 0.75rem;
+                font-size: 0.8rem;
+            }
+        }
+    </style>
+</head>
+
+<body class="text-gray-800">
+
+    <div id="app-container" class="container mx-auto p-4 md:p-8 max-w-4xl">
+        <header class="text-center mb-8 bg-blue-500 p-4 rounded-xl shadow-lg">
+            <h1 class="text-2xl md:text-3xl font-bold text-white">LEAP 学習アプリ</h1>
+            <h2 id="app-subtitle" class="text-xl md:text-2xl font-bold text-white">Part 4 Week 3 (No.1538-1620)</h2>
+        </header>
+
+        <main class="bg-white/90 backdrop-blur-sm p-6 rounded-xl shadow-lg mb-28">
+            <div class="flex justify-end mb-6">
+                <button id="start-quiz-btn"
+                    class="bg-purple-500 hover:bg-purple-600 text-white font-bold py-2 px-4 rounded-lg shadow transition-transform transform hover:scale-105">
+                    ランダムテスト
+                </button>
+            </div>
+
+            <div class="mb-6 p-4 bg-gray-50 rounded-lg border border-gray-200">
+                <h3 class="font-bold text-lg mb-2">選択した問題でPDFを作成</h3>
+                <p class="text-gray-600 mb-4">学習したい問題のチェックボックスを選択してから、下のボタンを押してください。</p>
+                <div class="flex items-center mb-4">
+                    <input type="checkbox" id="select-all-checkbox"
+                        class="h-4 w-4 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500">
+                    <label for="select-all-checkbox" class="ml-2 block text-sm text-gray-900">すべて選択 / 解除</label>
+                </div>
+                <div class="flex justify-center">
+                    <button id="open-pdf-modal-btn"
+                        class="w-full sm:w-auto bg-green-500 hover:bg-green-600 text-white font-bold py-2 px-4 rounded-lg shadow transition-transform transform hover:scale-105">PDFダウンロードの種類を選択</button>
+                </div>
+            </div>
+
+
+            <div id="sentence-list" class="space-y-6">
+                <!-- Sentences will be populated by JS -->
+            </div>
+        </main>
+    </div>
+
+    <!-- Control Panel -->
+    <div id="control-panel"
+        class="fixed bottom-0 left-0 right-0 bg-white/80 backdrop-blur-md p-4 border-t-2 border-gray-200 shadow-2xl flex justify-center items-center space-x-2 md:space-x-4">
+        <button id="toggle-answer-btn"
+            class="bg-blue-500 hover:bg-blue-600 text-white font-bold py-2 px-4 rounded-lg shadow-md transition-transform transform hover:scale-105">表示/非表示</button>
+        <button id="play-sound-btn"
+            class="bg-green-500 hover:bg-green-600 text-white font-bold py-2 px-4 rounded-lg shadow-md transition-transform transform hover:scale-105">音声再生</button>
+        <button id="record-btn"
+            class="bg-red-500 hover:bg-red-600 text-white font-bold py-2 px-4 rounded-lg shadow-md transition-transform transform hover:scale-105">録音評価</button>
+        <button id="toggle-explanation-btn"
+            class="bg-yellow-500 hover:bg-yellow-600 text-white font-bold py-2 px-4 rounded-lg shadow-md transition-transform transform hover:scale-105">語の意味</button>
+    </div>
+
+    <!-- Message/Score Modal -->
+    <div id="message-modal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex justify-center items-center z-50">
+        <div id="message-content" class="bg-white p-8 rounded-lg shadow-xl text-center">
+            <!-- Message content will be populated by JS -->
+        </div>
+    </div>
+    <!-- Quiz Modal -->
+    <div id="quiz-modal" class="hidden fixed inset-0 bg-black bg-opacity-60 flex justify-center items-center z-40 p-4">
+        <div class="bg-white w-full max-w-2xl p-8 rounded-2xl shadow-2xl relative">
+            <button id="close-quiz-btn"
+                class="absolute top-4 right-4 text-gray-500 hover:text-gray-800 text-3xl font-bold">&times;</button>
+            <div id="quiz-content">
+                <!-- Quiz content will be populated by JS -->
+            </div>
+        </div>
+    </div>
+
+    <!-- PDF Download Modal -->
+    <div id="pdf-modal"
+        class="hidden fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full flex items-center justify-center z-50">
+        <div class="relative mx-auto p-5 border w-11/12 md:w-1/2 lg:w-1/3 shadow-lg rounded-md bg-white">
+            <div class="mt-3 text-center">
+                <h3 class="text-lg leading-6 font-medium text-gray-900">ダウンロードするPDFの種類を選択</h3>
+                <div class="mt-4 px-7 py-3 space-y-3">
+                    <button id="download-list-btn" class="btn btn-primary w-full justify-start">1. 完全な単語のリスト</button>
+                    <button id="download-en-quiz-btn" class="btn btn-primary w-full justify-start">2.
+                        英語の単語を解答する問題</button>
+                    <button id="download-ja-quiz-btn" class="btn btn-primary w-full justify-start">3.
+                        単語の日本語訳を解答する問題</button>
+                    <button id="download-mixed-quiz-btn" class="btn btn-primary w-full justify-start">4.
+                        英語と日本語が混在した問題</button>
+                    <button id="download-sentence-quiz-btn" class="btn btn-primary w-full justify-start">5.
+                        例文の穴埋め問題</button>
+                    <button id="download-sentence-mixed-quiz-btn" class="btn btn-primary w-full justify-start">6.
+                        例文の混合問題 (穴埋め/和訳)</button>
+                </div>
+                <div class="items-center px-4 py-3">
+                    <button id="close-modal-btn" class="btn btn-secondary w-full">キャンセル</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- App State ---
+        const chapterData = [
+    {
+        "id": "1538-1",
+        "answer": "toil",
+        "explanation": "[自] ①（長時間）骨折って働く",
+        "en": "toil in the fields",
+        "ja": "畑で骨折って働く",
+        "target_word": "toil"
+    },
+    {
+        "id": "1538-2",
+        "answer": "toil",
+        "explanation": "[名] ②骨の折れる仕事",
+        "en": "a life of toil",
+        "ja": "働きづくめの人生",
+        "target_word": "toil"
+    },
+    {
+        "id": "1539",
+        "answer": "undertake",
+        "explanation": "[他] （仕事など）を引き受ける，始める",
+        "en": "undertake a big project",
+        "ja": "大きな事業を引き受ける",
+        "target_word": "undertake"
+    },
+    {
+        "id": "1540-1",
+        "answer": "merge",
+        "explanation": "[自] ①合併する",
+        "en": "The two departments have merged.",
+        "ja": "その2つの部署が合併した．",
+        "target_word": "merge"
+    },
+    {
+        "id": "1540-2",
+        "answer": "merge",
+        "explanation": "[他] ②～を合併させる",
+        "en": "merge one company with another",
+        "ja": "ある会社をほかの会社と合併させる",
+        "target_word": "merge"
+    },
+    {
+        "id": "1541-1",
+        "answer": "comprise",
+        "explanation": "[他] ①～から成る",
+        "en": "The USA comprises 50 states.",
+        "ja": "アメリカは50の州から成っている．",
+        "target_word": "comprise"
+    },
+    {
+        "id": "1541-2",
+        "answer": "comprise",
+        "explanation": "[他] ②（割合）を占める",
+        "en": "Men still comprise the majority of smokers.",
+        "ja": "男性はいまだに喫煙者の大半を占めている．",
+        "target_word": "comprise"
+    },
+    {
+        "id": "1542",
+        "answer": "component",
+        "explanation": "[名] 構成要素，成分，（車などの）部品",
+        "en": "aircraft engine components",
+        "ja": "飛行機のエンジン部品",
+        "target_word": "component"
+    },
+    {
+        "id": "1543-1",
+        "answer": "framework",
+        "explanation": "[名] ①枠組",
+        "en": "the basic framework of his theory",
+        "ja": "彼の理論の基本的枠組",
+        "target_word": "framework"
+    },
+    {
+        "id": "1543-2",
+        "answer": "framework",
+        "explanation": "[名] ②骨組み",
+        "en": "the framework of a building",
+        "ja": "建物の骨組み",
+        "target_word": "framework"
+    },
+    {
+        "id": "1544-1",
+        "answer": "prototype",
+        "explanation": "[名] ①（of[for] ～）原型",
+        "en": "a prototype of the device",
+        "ja": "その装置の原型",
+        "target_word": "prototype"
+    },
+    {
+        "id": "1544-2",
+        "answer": "prototype",
+        "explanation": "[名] ②試作品",
+        "en": "build a prototype of the product",
+        "ja": "その製品の試作品を作る",
+        "target_word": "prototype"
+    },
+    {
+        "id": "1544-3",
+        "answer": "prototype",
+        "explanation": "[名] ③典型",
+        "en": "He is the very prototype of a politician.",
+        "ja": "彼はまさに典型的な政治家だ．",
+        "target_word": "prototype"
+    },
+    {
+        "id": "1545-1",
+        "answer": "dimension",
+        "explanation": "[名] ①（問題などの）側面，要因，次元",
+        "en": "the political dimensions of the meeting",
+        "ja": "その会議の政治的な側面",
+        "target_word": "dimension"
+    },
+    {
+        "id": "1545-2",
+        "answer": "dimension",
+        "explanation": "[名] ②（－s）寸法，大きさ",
+        "en": "the dimensions of the table",
+        "ja": "テーブルの寸法",
+        "target_word": "dimension"
+    },
+    {
+        "id": "1546-1",
+        "answer": "margin",
+        "explanation": "[名] ①余白，欄外",
+        "en": "write in the margins",
+        "ja": "余白に書き込む",
+        "target_word": "margin"
+    },
+    {
+        "id": "1546-2",
+        "answer": "margin",
+        "explanation": "[名] ②（票などの）差",
+        "en": "win by a narrow margin",
+        "ja": "僅差で勝つ",
+        "target_word": "margin"
+    },
+    {
+        "id": "1546-3",
+        "answer": "margin",
+        "explanation": "[名] ③端",
+        "en": "live on the margin of society",
+        "ja": "社会の片隅（端）で生きる",
+        "target_word": "margin"
+    },
+    {
+        "id": "1547",
+        "answer": "excel",
+        "explanation": "[自] （in[at] ～）優れている",
+        "en": "Jim excels at tennis.",
+        "ja": "ジムはテニスが優れている．",
+        "target_word": "excel"
+    },
+    {
+        "id": "1548-1",
+        "answer": "contradict",
+        "explanation": "[他] ①～と矛盾する",
+        "en": "The two statements contradict each other.",
+        "ja": "その2つの供述は互いに矛盾している．",
+        "target_word": "contradict"
+    },
+    {
+        "id": "1548-2",
+        "answer": "contradict",
+        "explanation": "[他] ②～に反論する",
+        "en": "Ted hates to be contradicted.",
+        "ja": "テッドは反論されるのが嫌いだ．",
+        "target_word": "contradict"
+    },
+    {
+        "id": "1549",
+        "answer": "consensus",
+        "explanation": "[名] （意見や証言などの）合意，総意",
+        "en": "reach a consensus",
+        "ja": "合意に達する",
+        "target_word": "consensus"
+    },
+    {
+        "id": "1550-1",
+        "answer": "converse",
+        "explanation": "[名] ①正反対",
+        "en": "The converse is also true.",
+        "ja": "逆もまた真なり．",
+        "target_word": "converse"
+    },
+    {
+        "id": "1550-2",
+        "answer": "converse",
+        "explanation": "[形] ②正反対の",
+        "en": "the converse point of view",
+        "ja": "逆の見方",
+        "target_word": "converse"
+    },
+    {
+        "id": "1550-3",
+        "answer": "converse",
+        "explanation": "[自] ③（with ～）（～と）会話する",
+        "en": "converse with a Spanish person",
+        "ja": "スペイン人と会話する",
+        "target_word": "converse"
+    },
+    {
+        "id": "1551",
+        "answer": "inequality",
+        "explanation": "[名] 不平等",
+        "en": "redress gender inequalities",
+        "ja": "ジェンダー不平等を是正する",
+        "target_word": "inequality"
+    },
+    {
+        "id": "1552-1",
+        "answer": "equivalent",
+        "explanation": "[形] ①等しい",
+        "en": "a bonus equivalent to 3 months’ salary",
+        "ja": "月給3か月分のボーナス",
+        "target_word": "equivalent"
+    },
+    {
+        "id": "1552-2",
+        "answer": "equivalent",
+        "explanation": "[名] ②同等のもの",
+        "en": "What is the English equivalent of “wakame”?",
+        "ja": "「ワカメ」に当たる英語は何ですか．",
+        "target_word": "equivalent"
+    },
+    {
+        "id": "1553",
+        "answer": "compatible",
+        "explanation": "[形] （with ～）適合する，互換性がある",
+        "en": "His blood type is not compatible with hers.",
+        "ja": "彼の血液型は彼女の血液型と適合しない．",
+        "target_word": "compatible"
+    },
+    {
+        "id": "1554",
+        "answer": "identical",
+        "explanation": "[形] 同一の，うり二つの",
+        "en": "identical twins",
+        "ja": "一卵性双生児",
+        "target_word": "identical"
+    },
+    {
+        "id": "1555-1",
+        "answer": "correspond",
+        "explanation": "[自] ①（to[with] ～）一致する",
+        "en": "The letters of the alphabet do not correspond exactly to their sounds.",
+        "ja": "アルファベットの文字は厳密には音に一致していない．",
+        "target_word": "correspond"
+    },
+    {
+        "id": "1555-2",
+        "answer": "correspond",
+        "explanation": "[自] ②（with ～）やりとりをする",
+        "en": "correspond with her by email",
+        "ja": "彼女とEメールでやりとりする",
+        "target_word": "correspond"
+    },
+    {
+        "id": "1556",
+        "answer": "random",
+        "explanation": "[形] 無作為の，でたらめの",
+        "en": "a random choice",
+        "ja": "無作為な選択",
+        "target_word": "random"
+    },
+    {
+        "id": "1557",
+        "answer": "warrior",
+        "explanation": "[名] 戦士",
+        "en": "A warrior fights for glory, while a soldier fights for justice.",
+        "ja": "戦士は栄光のために戦い，一方，兵士は正義のために戦う．",
+        "target_word": "warrior"
+    },
+    {
+        "id": "1558",
+        "answer": "assault",
+        "explanation": "[名] 襲撃，暴行",
+        "en": "make assaults on station staff",
+        "ja": "駅員たちに対して暴行する",
+        "target_word": "assault"
+    },
+    {
+        "id": "1559",
+        "answer": "troop",
+        "explanation": "[名] （－s）軍隊",
+        "en": "send troops to the disaster-affected area",
+        "ja": "被災地に軍を派遣する",
+        "target_word": "troop"
+    },
+    {
+        "id": "1560",
+        "answer": "shield",
+        "explanation": "[名] （against ～）盾，防御物",
+        "en": "The ozone layer forms a shield against harmful solar rays.",
+        "ja": "オゾン層は有害な太陽光線を遮蔽する盾を形成する．",
+        "target_word": "shield"
+    },
+    {
+        "id": "1561-1",
+        "answer": "torture",
+        "explanation": "[名] ①拷問",
+        "en": "remain silent even under torture",
+        "ja": "拷問を受けても口を割らない",
+        "target_word": "torture"
+    },
+    {
+        "id": "1561-2",
+        "answer": "torture",
+        "explanation": "[名] ②辛いこと",
+        "en": "This job is mental torture.",
+        "ja": "この仕事は精神的に辛い．",
+        "target_word": "torture"
+    },
+    {
+        "id": "1561-3",
+        "answer": "torture",
+        "explanation": "[他] ③～を拷問にかける",
+        "en": "torture an enemy with water",
+        "ja": "敵を水責めにする",
+        "target_word": "torture"
+    },
+    {
+        "id": "1562-1",
+        "answer": "dispute",
+        "explanation": "[名] ①論争，紛争",
+        "en": "settle the border dispute",
+        "ja": "国境問題（紛争）を解決する",
+        "target_word": "dispute"
+    },
+    {
+        "id": "1562-2",
+        "answer": "dispute",
+        "explanation": "[他] ②～に異議を唱える",
+        "en": "dispute the election results",
+        "ja": "選挙結果に異議を唱える",
+        "target_word": "dispute"
+    },
+    {
+        "id": "1563-1",
+        "answer": "combat",
+        "explanation": "[名] ①戦闘",
+        "en": "go into combat",
+        "ja": "戦闘状態に入る",
+        "target_word": "combat"
+    },
+    {
+        "id": "1563-2",
+        "answer": "combat",
+        "explanation": "[他] ②～と戦う",
+        "en": "combat crime",
+        "ja": "犯罪と戦う",
+        "target_word": "combat"
+    },
+    {
+        "id": "1564",
+        "answer": "tactics",
+        "explanation": "[名] 戦術",
+        "en": "delaying tactics",
+        "ja": "引き延ばし戦術",
+        "target_word": "tactics"
+    },
+    {
+        "id": "1565-1",
+        "answer": "quarrel",
+        "explanation": "[自] ①（with ～）口論する",
+        "en": "quarrel with a neighbor",
+        "ja": "近所の人と口論する",
+        "target_word": "quarrel"
+    },
+    {
+        "id": "1565-2",
+        "answer": "quarrel",
+        "explanation": "[名] ②口論",
+        "en": "have a terrible quarrel with him",
+        "ja": "彼とひどい口論をする",
+        "target_word": "quarrel"
+    },
+    {
+        "id": "1566-1",
+        "answer": "contend",
+        "explanation": "[自] ①（with ～）戦う",
+        "en": "have to contend with difficulties",
+        "ja": "困難と戦わなくてはならない",
+        "target_word": "contend"
+    },
+    {
+        "id": "1566-2",
+        "answer": "contend",
+        "explanation": "[他] ②（that S V）主張する",
+        "en": "contend that she is innocent",
+        "ja": "彼女は無実だと主張する",
+        "target_word": "contend"
+    },
+    {
+        "id": "1567",
+        "answer": "slaughter",
+        "explanation": "[他] ～を虐殺する，（食肉用に）殺す",
+        "en": "Thousands of seals are slaughtered there every year.",
+        "ja": "そこでは毎年何千頭ものアザラシが殺されている．",
+        "target_word": "slaughter"
+    },
+    {
+        "id": "1568-1",
+        "answer": "suppress",
+        "explanation": "[他] ①（反乱，暴動）を鎮圧する",
+        "en": "suppress a rebellion",
+        "ja": "反乱を鎮圧する",
+        "target_word": "suppress"
+    },
+    {
+        "id": "1568-2",
+        "answer": "suppress",
+        "explanation": "[他] ②（笑い，怒り）を抑える",
+        "en": "suppress my anger",
+        "ja": "怒りを抑える",
+        "target_word": "suppress"
+    },
+    {
+        "id": "1569-1",
+        "answer": "surrender",
+        "explanation": "[自] ①（to ～）降伏する",
+        "en": "surrender to the enemy",
+        "ja": "敵に降伏する",
+        "target_word": "surrender"
+    },
+    {
+        "id": "1569-2",
+        "answer": "surrender",
+        "explanation": "[他] ②～を引き渡す",
+        "en": "surrender our castle to the enemy",
+        "ja": "敵に城を明け渡す",
+        "target_word": "surrender"
+    },
+    {
+        "id": "1570-1",
+        "answer": "hostile",
+        "explanation": "[形] ①敵意のある",
+        "en": "She is hostile to[toward] me.",
+        "ja": "彼女は私に対して敵対的だ．",
+        "target_word": "hostile"
+    },
+    {
+        "id": "1570-2",
+        "answer": "hostile",
+        "explanation": "[形] ②敵の",
+        "en": "a hostile spy",
+        "ja": "敵のスパイ",
+        "target_word": "hostile"
+    },
+    {
+        "id": "1570-3",
+        "answer": "hostile",
+        "explanation": "[形] ③（環境などが）厳しい",
+        "en": "the hostile environment of space",
+        "ja": "宇宙の厳しい環境",
+        "target_word": "hostile"
+    },
+    {
+        "id": "1571-1",
+        "answer": "wreck",
+        "explanation": "[名] ①残骸",
+        "en": "the wreck of the Titanic",
+        "ja": "タイタニック号の残骸",
+        "target_word": "wreck"
+    },
+    {
+        "id": "1571-2",
+        "answer": "wreck",
+        "explanation": "[名] ②ボロボロの人",
+        "en": "a nervous wreck",
+        "ja": "神経のまいった人",
+        "target_word": "wreck"
+    },
+    {
+        "id": "1572-1",
+        "answer": "toll",
+        "explanation": "[名] ①犠牲者（数），被害",
+        "en": "the death toll from the earthquake",
+        "ja": "その地震の死亡者数",
+        "target_word": "toll"
+    },
+    {
+        "id": "1572-2",
+        "answer": "toll",
+        "explanation": "[名] ②（高速道路などの）通行料",
+        "en": "pay a toll to use the expressway",
+        "ja": "高速道路を使うために通行料を払う",
+        "target_word": "toll"
+    },
+    {
+        "id": "1572-3",
+        "answer": "toll",
+        "explanation": "[名] ③通話料",
+        "en": "a toll-free number",
+        "ja": "フリー（通話料無料）ダイヤル",
+        "target_word": "toll"
+    },
+    {
+        "id": "1573",
+        "answer": "disrupt",
+        "explanation": "[他] （活動の進行など）をかき乱す",
+        "en": "disrupt the train schedule",
+        "ja": "鉄道のダイヤを乱す",
+        "target_word": "disrupt"
+    },
+    {
+        "id": "1574",
+        "answer": "interfere",
+        "explanation": "[自] （with ～）邪魔する，干渉する",
+        "en": "The music interfered with my studies.",
+        "ja": "その音楽は私の勉強の邪魔になった．",
+        "target_word": "interfere"
+    },
+    {
+        "id": "1575-1",
+        "answer": "confront",
+        "explanation": "[他] ①（困難などが人）に立ちふさがる",
+        "en": "We were confronted with hardships.",
+        "ja": "私たちは試練に直面した．",
+        "target_word": "confront"
+    },
+    {
+        "id": "1575-2",
+        "answer": "confront",
+        "explanation": "[他] ②（人が困難など）に直面する",
+        "en": "We confronted the problems.",
+        "ja": "私たちはその問題に直面した．",
+        "target_word": "confront"
+    },
+    {
+        "id": "1576-1",
+        "answer": "explode",
+        "explanation": "[自] ①爆発する",
+        "en": "A bomb exploded in the warehouse.",
+        "ja": "倉庫で爆弾が爆発した．",
+        "target_word": "explode"
+    },
+    {
+        "id": "1576-2",
+        "answer": "explode",
+        "explanation": "[自] ②爆発的に増加する",
+        "en": "This town’s population exploded.",
+        "ja": "この都市の人口は爆発的に増えた．",
+        "target_word": "explode"
+    },
+    {
+        "id": "1577",
+        "answer": "collide",
+        "explanation": "[自] （with ～）衝突する",
+        "en": "A bus collided (head-on) with a truck.",
+        "ja": "バスがトラックと（正面）衝突した．",
+        "target_word": "collide"
+    },
+    {
+        "id": "1578",
+        "answer": "nephew",
+        "explanation": "[名] 甥",
+        "en": "I gave my nephew 5,000 yen as a New Year’s present.",
+        "ja": "甥にお年玉として5,000円をあげた．",
+        "target_word": "nephew"
+    },
+    {
+        "id": "1579",
+        "answer": "infant",
+        "explanation": "[名] 幼児",
+        "en": "a breast-fed infant",
+        "ja": "母乳で育てられた幼児",
+        "target_word": "infant"
+    },
+    {
+        "id": "1580",
+        "answer": "spouse",
+        "explanation": "[名] 配偶者",
+        "en": "the employees and their spouses",
+        "ja": "従業員とその配偶者",
+        "target_word": "spouse"
+    },
+    {
+        "id": "1581",
+        "answer": "heir",
+        "explanation": "[名] 相続人，後継者",
+        "en": "the heir to the throne",
+        "ja": "王位の継承者",
+        "target_word": "heir"
+    },
+    {
+        "id": "1582-1",
+        "answer": "folk",
+        "explanation": "[名] ①人々",
+        "en": "“Old Folks at Home”",
+        "ja": "「故郷の人々」",
+        "target_word": "folk"
+    },
+    {
+        "id": "1582-2",
+        "answer": "folk",
+        "explanation": "[形] ②民間（起源）の",
+        "en": "folk medicine",
+        "ja": "民間療法",
+        "target_word": "folk"
+    },
+    {
+        "id": "1583-1",
+        "answer": "peer",
+        "explanation": "[名] ①（－s）同等の人，同輩",
+        "en": "It is easy to relax among your peers.",
+        "ja": "同等の者同士で集まると気が楽だ．",
+        "target_word": "peer"
+    },
+    {
+        "id": "1583-2",
+        "answer": "peer",
+        "explanation": "[自] ②（よく見えなくて）じっと見る",
+        "en": "peer into the darkness",
+        "ja": "暗闇に目を凝らす",
+        "target_word": "peer"
+    },
+    {
+        "id": "1584",
+        "answer": "recipient",
+        "explanation": "[名] 受け取る人，被移植者",
+        "en": "a welfare recipient",
+        "ja": "生活保護受給者",
+        "target_word": "recipient"
+    },
+    {
+        "id": "1585-1",
+        "answer": "navigate",
+        "explanation": "[自] ①（旅などで）進路を決める",
+        "en": "navigate by the stars",
+        "ja": "星によって進路を決める",
+        "target_word": "navigate"
+    },
+    {
+        "id": "1585-2",
+        "answer": "navigate",
+        "explanation": "[他] ②～を航行する",
+        "en": "navigate the Pacific Ocean",
+        "ja": "太平洋を航行する",
+        "target_word": "navigate"
+    },
+    {
+        "id": "1586",
+        "answer": "flee",
+        "explanation": "[自] 逃亡する",
+        "en": "flee to neighboring countries",
+        "ja": "近隣諸国へ逃亡する",
+        "target_word": "flee"
+    },
+    {
+        "id": "1587-1",
+        "answer": "retreat",
+        "explanation": "[自] ①退く",
+        "en": "When he saw me, he retreated into the room.",
+        "ja": "彼は私を見ると部屋の中に退いた．",
+        "target_word": "retreat"
+    },
+    {
+        "id": "1587-2",
+        "answer": "retreat",
+        "explanation": "[名] ②撤退，退却",
+        "en": "Napoleon’s retreat from Moscow",
+        "ja": "ナポレオンのモスクワからの撤退",
+        "target_word": "retreat"
+    },
+    {
+        "id": "1588",
+        "answer": "crawl",
+        "explanation": "[自] 這って進む",
+        "en": "crawl into bed at four in the morning",
+        "ja": "朝4時にベッドに這うように入る",
+        "target_word": "crawl"
+    },
+    {
+        "id": "1589-1",
+        "answer": "hover",
+        "explanation": "[自] ①空中にとどまる",
+        "en": "Helicopters can hover.",
+        "ja": "ヘリコプターは空中にとどまることができる．",
+        "target_word": "hover"
+    },
+    {
+        "id": "1589-2",
+        "answer": "hover",
+        "explanation": "[自] ②さまよう",
+        "en": "hover between life and death",
+        "ja": "生死の境をさまよう",
+        "target_word": "hover"
+    },
+    {
+        "id": "1590",
+        "answer": "drift",
+        "explanation": "[自] 漂う",
+        "en": "a boat drifting on the waves",
+        "ja": "波に漂う船",
+        "target_word": "drift"
+    },
+    {
+        "id": "1591",
+        "answer": "alter",
+        "explanation": "[他] ～を変える",
+        "en": "This does not alter the fact.",
+        "ja": "これによって事実が変わるわけではない．",
+        "target_word": "alter"
+    },
+    {
+        "id": "1592-1",
+        "answer": "convert",
+        "explanation": "[他] ①（A into B）転換する",
+        "en": "convert the basement into an office",
+        "ja": "地下室を事務所に転換する",
+        "target_word": "convert"
+    },
+    {
+        "id": "1592-2",
+        "answer": "convert",
+        "explanation": "[他] ②～を改宗させる",
+        "en": "be converted to Christianity",
+        "ja": "キリスト教へ改宗する",
+        "target_word": "convert"
+    },
+    {
+        "id": "1593",
+        "answer": "overtake",
+        "explanation": "[他] ～を追い越す",
+        "en": "overtake the truck ahead of us",
+        "ja": "前のトラックを追い越す",
+        "target_word": "overtake"
+    },
+    {
+        "id": "1594",
+        "answer": "dispatch",
+        "explanation": "[他] ～を派遣する",
+        "en": "dispatch troops to the border",
+        "ja": "国境に軍隊を派遣する",
+        "target_word": "dispatch"
+    },
+    {
+        "id": "1595-1",
+        "answer": "shrink",
+        "explanation": "[自] ①縮む",
+        "en": "This shirt has shrunk.",
+        "ja": "このシャツは縮んだ．",
+        "target_word": "shrink"
+    },
+    {
+        "id": "1595-2",
+        "answer": "shrink",
+        "explanation": "[自] ②（数量が）減る",
+        "en": "the shrinking birthrate",
+        "ja": "少子化",
+        "target_word": "shrink"
+    },
+    {
+        "id": "1595-3",
+        "answer": "shrink",
+        "explanation": "[他] ③～を減らす",
+        "en": "shrink the deficit",
+        "ja": "赤字を減少させる",
+        "target_word": "shrink"
+    },
+    {
+        "id": "1596",
+        "answer": "wither",
+        "explanation": "[自] しおれる，しぼむ",
+        "en": "The flower withered in the heat.",
+        "ja": "暑さで花がしおれた．",
+        "target_word": "wither"
+    },
+    {
+        "id": "1597",
+        "answer": "descend",
+        "explanation": "[自] 降下する",
+        "en": "Our plane started to descend.",
+        "ja": "飛行機が下降を開始した．",
+        "target_word": "descend"
+    },
+    {
+        "id": "1598",
+        "answer": "accelerate",
+        "explanation": "[他] ～を加速する",
+        "en": "accelerate the aging process",
+        "ja": "老化を早める",
+        "target_word": "accelerate"
+    },
+    {
+        "id": "1599",
+        "answer": "fluctuate",
+        "explanation": "[自] （数値などが）変動する",
+        "en": "Stock prices are fluctuating wildly.",
+        "ja": "株価は乱高下している．",
+        "target_word": "fluctuate"
+    },
+    {
+        "id": "1600",
+        "answer": "distort",
+        "explanation": "[他] ～を歪める",
+        "en": "distort a historical fact",
+        "ja": "史実を歪める",
+        "target_word": "distort"
+    },
+    {
+        "id": "1601-1",
+        "answer": "crack",
+        "explanation": "[自] ①割れる，砕ける",
+        "en": "The wall cracked in several places.",
+        "ja": "壁はいくつかの場所でひび割れていた。",
+        "target_word": "crack"
+    },
+    {
+        "id": "1601-2",
+        "answer": "crack",
+        "explanation": "[自] ②（パンと）音を出す",
+        "en": "A shot cracked across the ridge.",
+        "ja": "1発の銃声が尾根に鳴り響いた。",
+        "target_word": "crack"
+    },
+    {
+        "id": "1601-3",
+        "answer": "crack",
+        "explanation": "[他] ③～を割る，砕く",
+        "en": "crack two eggs into the frying pan",
+        "ja": "2つの卵を割ってフライパンに入れる。",
+        "target_word": "crack"
+    },
+    {
+        "id": "1601-4",
+        "answer": "crack",
+        "explanation": "[名] ④割れ目",
+        "en": "cracks in a cup",
+        "ja": "カップのひび。",
+        "target_word": "crack"
+    },
+    {
+        "id": "1602",
+        "answer": "transition",
+        "explanation": "[名] 移り変わり，推移",
+        "en": "seasonal transitions",
+        "ja": "季節の移り変わり。",
+        "target_word": "transition"
+    },
+    {
+        "id": "1603",
+        "answer": "game-changer",
+        "explanation": "[名] 革命的なこと［人・物］",
+        "en": "This new marketing approach will be a game-changer.",
+        "ja": "この新しいマーケティング手法は革命をもたらすだろう。",
+        "target_word": "game-changer"
+    },
+    {
+        "id": "1604",
+        "answer": "reinforce",
+        "explanation": "[他] ～を補強する",
+        "en": "reinforce the elbows of a jacket with patches",
+        "ja": "当て布で上着のひじを補強する。",
+        "target_word": "reinforce"
+    },
+    {
+        "id": "1605-1",
+        "answer": "foster",
+        "explanation": "[他] ①（才能など）を育成する",
+        "en": "foster good community relationships",
+        "ja": "地域のよい関係を育てる。",
+        "target_word": "foster"
+    },
+    {
+        "id": "1605-2",
+        "answer": "foster",
+        "explanation": "[他] ②～の里親になる",
+        "en": "foster an orphan",
+        "ja": "孤児の里親になる。",
+        "target_word": "foster"
+    },
+    {
+        "id": "1605-3",
+        "answer": "foster",
+        "explanation": "[形] ③里親の",
+        "en": "a foster parent",
+        "ja": "里親。",
+        "target_word": "foster"
+    },
+    {
+        "id": "1606-1",
+        "answer": "breakdown",
+        "explanation": "[名] ①崩壊",
+        "en": "experience a family breakdown",
+        "ja": "家庭の崩壊を経験する。",
+        "target_word": "breakdown"
+    },
+    {
+        "id": "1606-2",
+        "answer": "breakdown",
+        "explanation": "[名] ②故障",
+        "en": "a system breakdown",
+        "ja": "システム故障。",
+        "target_word": "breakdown"
+    },
+    {
+        "id": "1606-3",
+        "answer": "breakdown",
+        "explanation": "[名] ③衰弱",
+        "en": "suffer a nervous breakdown",
+        "ja": "神経衰弱（ノイローゼ）を患う。",
+        "target_word": "breakdown"
+    },
+    {
+        "id": "1607-1",
+        "answer": "collapse",
+        "explanation": "[自] ①崩壊する，倒れる",
+        "en": "collapse under the weight of the snow",
+        "ja": "雪の重みで倒壊する。",
+        "target_word": "collapse"
+    },
+    {
+        "id": "1607-2",
+        "answer": "collapse",
+        "explanation": "[名] ②崩壊，倒れること",
+        "en": "the collapse of the Berlin Wall",
+        "ja": "ベルリンの壁の崩壊。",
+        "target_word": "collapse"
+    },
+    {
+        "id": "1608-1",
+        "answer": "render",
+        "explanation": "[他] ①（SVOC）（O）を（C）にする",
+        "en": "His remark rendered her speechless.",
+        "ja": "彼の発言に彼女は言葉を失った。",
+        "target_word": "render"
+    },
+    {
+        "id": "1608-2",
+        "answer": "render",
+        "explanation": "[他] ②（援助など）を与える",
+        "en": "render assistance",
+        "ja": "援助する（援助を与える）。",
+        "target_word": "render"
+    },
+    {
+        "id": "1609",
+        "answer": "impair",
+        "explanation": "[他] （人間の機能など）を低下させる，損なう",
+        "en": "Alcohol impairs your ability to think.",
+        "ja": "アルコールは思考力を低下させる。",
+        "target_word": "impair"
+    },
+    {
+        "id": "1610",
+        "answer": "undermine",
+        "explanation": "[他] ～を弱める，揺るがす",
+        "en": "undermine Japan’s social welfare system",
+        "ja": "日本の社会福祉制度を揺るがす。",
+        "target_word": "undermine"
+    },
+    {
+        "id": "1611",
+        "answer": "cope",
+        "explanation": "[自] （with ～）対処する",
+        "en": "have trouble coping with the huge amount of work",
+        "ja": "膨大な量の仕事に対処するのに苦労している。",
+        "target_word": "cope"
+    },
+    {
+        "id": "1612",
+        "answer": "tackle",
+        "explanation": "[他] ～に取り組む",
+        "en": "tackle the unemployment problem",
+        "ja": "失業問題に取り組む。",
+        "target_word": "tackle"
+    },
+    {
+        "id": "1613",
+        "answer": "demolish",
+        "explanation": "[他] （建物など）を取り壊す",
+        "en": "demolish the old apartment building",
+        "ja": "その古いアパートを取り壊す。",
+        "target_word": "demolish"
+    },
+    {
+        "id": "1614-1",
+        "answer": "confine",
+        "explanation": "[他] ①～を閉じ込める",
+        "en": "We were confined to a small room.",
+        "ja": "私たちは小部屋に閉じ込められた。",
+        "target_word": "confine"
+    },
+    {
+        "id": "1614-2",
+        "answer": "confine",
+        "explanation": "[他] ②（活動など）を制限する",
+        "en": "be confined to a wheelchair",
+        "ja": "車いす（の生活）を余儀なくされる。",
+        "target_word": "confine"
+    },
+    {
+        "id": "1615",
+        "answer": "designate",
+        "explanation": "[他] ～を指定する",
+        "en": "a designated smoking area",
+        "ja": "指定された喫煙場所。",
+        "target_word": "designate"
+    },
+    {
+        "id": "1616-1",
+        "answer": "regulate",
+        "explanation": "[他] ①（主に規則によって）～を規制する",
+        "en": "regulate air pollution",
+        "ja": "大気汚染を規制する。",
+        "target_word": "regulate"
+    },
+    {
+        "id": "1616-2",
+        "answer": "regulate",
+        "explanation": "[他] ②（機器など）を調整する",
+        "en": "a hormone that regulates metabolism",
+        "ja": "新陳代謝を調整するホルモン。",
+        "target_word": "regulate"
+    },
+    {
+        "id": "1617",
+        "answer": "refrain",
+        "explanation": "[自] （from ～）控える",
+        "en": "Please refrain from smoking.",
+        "ja": "たばこはお控えください。",
+        "target_word": "refrain"
+    },
+    {
+        "id": "1618",
+        "answer": "prohibit",
+        "explanation": "[他] ～を禁じる",
+        "en": "We are prohibited from holding second jobs.",
+        "ja": "私たちは副業を禁止されている。",
+        "target_word": "prohibit"
+    },
+    {
+        "id": "1619-1",
+        "answer": "halt",
+        "explanation": "[他] ①～を止める",
+        "en": "halt the hunting of whales",
+        "ja": "捕鯨を止める。",
+        "target_word": "halt"
+    },
+    {
+        "id": "1619-2",
+        "answer": "halt",
+        "explanation": "[自] ②止まる",
+        "en": "“Halt!” said the soldier.",
+        "ja": "「止まれ！」と兵士は言った。",
+        "target_word": "halt"
+    },
+    {
+        "id": "1619-3",
+        "answer": "halt",
+        "explanation": "[名] ③停止",
+        "en": "The train came to a halt.",
+        "ja": "列車が停止した。",
+        "target_word": "halt"
+    },
+    {
+        "id": "1620",
+        "answer": "constraint",
+        "explanation": "[名] 制約",
+        "en": "the constraints of prison life",
+        "ja": "刑務所暮らしの制約。",
+        "target_word": "constraint"
+    }
+];
+
+        let activeSentenceElement = null;
+        let selectedSentences = new Set();
+
+        // --- DOM Elements ---
+        const sentenceList = document.getElementById('sentence-list');
+        const toggleAnswerBtn = document.getElementById('toggle-answer-btn');
+        const playSoundBtn = document.getElementById('play-sound-btn');
+        const recordBtn = document.getElementById('record-btn');
+        const toggleExplanationBtn = document.getElementById('toggle-explanation-btn');
+        const startQuizBtn = document.getElementById('start-quiz-btn');
+        const messageModal = document.getElementById('message-modal');
+        const messageContent = document.getElementById('message-content');
+        const quizModal = document.getElementById('quiz-modal');
+        const closeQuizBtn = document.getElementById('close-quiz-btn');
+        const quizContent = document.getElementById('quiz-content');
+        const selectAllCheckbox = document.getElementById('select-all-checkbox');
+        const pdfModal = document.getElementById('pdf-modal');
+        const openPdfModalBtn = document.getElementById('open-pdf-modal-btn');
+        const closeModalBtn = document.getElementById('close-modal-btn');
+
+        // --- Voice Synthesis Setup ---
+        let synthesisVoice = null;
+        function setSynthesisVoice() {
+            const voices = speechSynthesis.getVoices();
+            synthesisVoice = voices.find(v => v.lang === 'en-US' && (v.name.includes('Google') || v.name.includes('Samantha') || v.name.includes('Natural'))) || voices.find(v => v.lang.startsWith('en'));
+        }
+        if (speechSynthesis.onvoiceschanged !== undefined) {
+            speechSynthesis.onvoiceschanged = setSynthesisVoice;
+        }
+        setSynthesisVoice();
+
+        // --- Core Functions ---
+        function findAnswerFormInSentence(enSentence, answer) {
+            const cleanAnswer = answer.toLowerCase().replace(/[.,!?]$/, '');
+            const words = enSentence.split(/\s+/);
+            for (let word of words) {
+                const cleanWord = word.toLowerCase().replace(/[.,!?]$/, '');
+                if (cleanWord === cleanAnswer) return word.replace(/[.,!?]$/, '');
+            }
+            return answer;
+        }
+
+        function formatEnglishSentence(enSentence, answer) {
+            const blank = '__________';
+            const actualWord = findAnswerFormInSentence(enSentence, answer);
+            const regex = new RegExp(`\\b${actualWord}\\b`, 'i');
+
+            if (regex.test(enSentence)) {
+                return enSentence.replace(regex, `<span class="answer-span">${actualWord}</span><span class="underline-span">${blank}</span>`);
+            }
+            return enSentence;
+        }
+
+        function renderChapter() {
+            sentenceList.innerHTML = '';
+            chapterData.forEach(item => {
+                const sentenceDiv = document.createElement('div');
+                sentenceDiv.className = 'sentence-item p-4 border border-gray-200 rounded-lg bg-white transition-shadow duration-300 hover:shadow-md';
+                sentenceDiv.dataset.id = item.id;
+                sentenceDiv.dataset.fullSentence = item.en;
+
+                const englishSentenceHtml = formatEnglishSentence(item);
+
+                sentenceDiv.innerHTML = `
+        <div class="flex items-start space-x-4">
+            <input type="checkbox" class="sentence-checkbox mt-1 h-5 w-5 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500" data-id="${item.id}">
+            <span class="text-sm font-bold text-gray-400 w-16">${item.id}</span>
+            <div class="flex-1 cursor-pointer">
+                <p class="mb-2 text-gray-700">${item.ja}</p>
+                <p class="font-english">${englishSentenceHtml}</p>
+                <div class="explanation mt-4 p-4 bg-blue-50 border-l-4 border-blue-400 text-gray-700 rounded-r-lg">
+                ${item.explanation}
+                </div>
+            </div>
+        </div>
+        `;
+                sentenceList.appendChild(sentenceDiv);
+            });
+
+            document.querySelectorAll('.sentence-item .flex-1').forEach(item => {
+                item.addEventListener('click', (e) => {
+                    const sentenceWrapper = e.currentTarget.closest('.sentence-item');
+                    if (activeSentenceElement) {
+                        activeSentenceElement.classList.remove('ring-2', 'ring-blue-400', 'shadow-xl');
+                    }
+                    activeSentenceElement = sentenceWrapper;
+                    activeSentenceElement.classList.add('ring-2', 'ring-blue-400', 'shadow-xl');
+                });
+            });
+
+            document.querySelectorAll('.sentence-checkbox').forEach(checkbox => {
+                checkbox.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    if (e.target.checked) selectedSentences.add(e.target.dataset.id);
+                    else selectedSentences.delete(e.target.dataset.id);
+                });
+            });
+
+            if (sentenceList.firstChild) sentenceList.firstChild.querySelector('.flex-1').click();
+        }
+
+        function showMessage(htmlContent, duration = null) {
+            messageContent.innerHTML = htmlContent;
+            messageModal.classList.remove('hidden');
+            if (duration) setTimeout(() => messageModal.classList.add('hidden'), duration);
+        }
+
+        function playSound() {
+            if (!activeSentenceElement) return;
+            speechSynthesis.cancel();
+            const utterance = new SpeechSynthesisUtterance(activeSentenceElement.dataset.fullSentence);
+            if (synthesisVoice) utterance.voice = synthesisVoice;
+            utterance.lang = 'en-US';
+            speechSynthesis.speak(utterance);
+        }
+
+        function handleRecording() {
+            if (!activeSentenceElement) return;
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (!SpeechRecognition) {
+                showMessage('<p>お使いのブラウザは音声認識に対応していません。</p>', 3000);
+                return;
+            }
+            const recognition = new SpeechRecognition();
+            recognition.lang = 'en-US';
+            recognition.onstart = () => showMessage('<p class="text-2xl">マイクに向かって話してください...</p><div class="animate-pulse text-red-500 text-4xl mt-4">●</div>');
+            recognition.onresult = (event) => evaluatePronunciation(event.results[0][0].transcript);
+            recognition.onerror = () => showMessage('<p>認識エラーが発生しました。</p>', 2000);
+            recognition.start();
+        }
+
+        function evaluatePronunciation(transcript) {
+            const original = activeSentenceElement.dataset.fullSentence.toLowerCase().replace(/[^\w\s]/g, '');
+            const user = transcript.toLowerCase().replace(/[^\w\s]/g, '');
+            const score = Math.min(100, Math.floor((user.split(' ').filter(w => original.includes(w)).length / original.split(' ').length) * 100) + 15);
+
+            showMessage(`
+        <h3 class="text-2xl font-bold mb-4">評価結果</h3>
+        <p class="text-7xl font-bold text-blue-600 mb-4">${score}<span class="text-2xl">点</span></p>
+        <p class="text-gray-600 mb-2"><strong>認識結果:</strong> ${transcript}</p>
+        <button onclick="document.getElementById('message-modal').classList.add('hidden')" class="mt-6 bg-blue-500 text-white py-2 px-6 rounded-lg">閉じる</button>
+    `);
+        }
+
+        function startQuiz() {
+            const questions = [...chapterData].sort(() => 0.5 - Math.random()).slice(0, 10);
+            let currentIdx = 0, score = 0;
+
+            function nextQuestion() {
+                if (currentIdx >= questions.length) {
+                    quizContent.innerHTML = `<h3 class="text-3xl font-bold mb-4">結果: ${score}/${questions.length}</h3><p class="text-6xl text-purple-600 font-bold">${Math.round(score / questions.length * 100)}点</p>`;
+                    return;
+                }
+                const q = questions[currentIdx];
+                const options = [q.answer, ...chapterData.map(d => d.answer).filter(a => a !== q.answer).sort(() => 0.5 - Math.random()).slice(0, 3)].sort();
+
+                quizContent.innerHTML = `
+            <p class="mb-2">問題 ${currentIdx + 1}/10</p>
+            <p class="text-lg font-bold mb-4">${q.ja}</p>
+            <div class="grid grid-cols-1 gap-3">
+                ${options.map(opt => `<button class="quiz-opt p-3 border rounded-lg hover:bg-blue-50 font-english">${opt}</button>`).join('')}
+            </div>
+        `;
+                document.querySelectorAll('.quiz-opt').forEach(btn => {
+                    btn.onclick = () => {
+                        if (btn.innerText === q.answer) { btn.classList.add('bg-green-200'); score++; }
+                        else btn.classList.add('bg-red-200');
+                        setTimeout(() => { currentIdx++; nextQuestion(); }, 1000);
+                    };
+                });
+            }
+            quizModal.classList.remove('hidden');
+            nextQuestion();
+        }
+
+        // --- PDF Print Logic ---
+        function openPrintWindow(content, title) {
+            const win = window.open('', '_blank');
+            win.document.write(`<html><head><title>${title}</title><style>body{font-family:sans-serif;padding:40px} .list{column-count:2} li{margin-bottom:10px} .ans{margin-top:50px;border-top:1px solid #000;padding-top:20px}</style></head><body><h1>${title}</h1>${content}</body></html>`);
+            win.document.close();
+            setTimeout(() => { win.focus(); win.print(); }, 500);
+        }
+
+        function getSelected() {
+            return Array.from(selectedSentences).map(id => chapterData.find(d => d.id == id)).sort((a, b) => String(a.id).localeCompare(String(b.id), undefined, { numeric: true }));
+        }
+
+        function formatEnglishSentence(item) {
+            const enSentence = item.en;
+            const answer = item.answer;
+            const blank = '__________';
+
+            if (!enSentence) return '<span class="text-gray-400">（例文なし）</span>';
+
+            let actualWord = item.target_word;
+            if (!actualWord) {
+                actualWord = findAnswerFormInSentence(enSentence, answer);
+            }
+
+            // Try Regex first (word boundary)
+            try {
+                const regex = new RegExp(`\\b${actualWord}\\b`, 'i');
+                if (regex.test(enSentence)) {
+                    return enSentence.replace(regex, match => `<span class="answer-span">${match}</span><span class="underline-span">${blank}</span>`);
+                }
+            } catch (e) { console.error(e); }
+
+            // Fallback: simple replace
+            if (enSentence.toLowerCase().includes(actualWord.toLowerCase())) {
+                const index = enSentence.toLowerCase().indexOf(actualWord.toLowerCase());
+                if (index !== -1) {
+                    const originalWord = enSentence.substring(index, index + actualWord.length);
+                    return enSentence.substring(0, index) +
+                        `<span class="answer-span">${originalWord}</span><span class="underline-span">${blank}</span>` +
+                        enSentence.substring(index + actualWord.length);
+                }
+            }
+            return enSentence;
+        }
+
+        // --- Listeners ---
+        toggleAnswerBtn.onclick = () => activeSentenceElement?.classList.toggle('show-answer');
+        toggleExplanationBtn.onclick = () => {
+            const exp = activeSentenceElement?.querySelector('.explanation');
+            if (exp) exp.style.display = exp.style.display === 'block' ? 'none' : 'block';
+        };
+        playSoundBtn.onclick = playSound;
+        recordBtn.onclick = handleRecording;
+        startQuizBtn.onclick = startQuiz;
+        closeQuizBtn.onclick = () => quizModal.classList.add('hidden');
+        openPdfModalBtn.onclick = () => selectedSentences.size ? pdfModal.classList.remove('hidden') : showMessage('問題を選択してください', 2000);
+        closeModalBtn.onclick = () => pdfModal.classList.add('hidden');
+        selectAllCheckbox.onchange = (e) => {
+            document.querySelectorAll('.sentence-checkbox').forEach(cb => {
+                cb.checked = e.target.checked;
+                if (e.target.checked) selectedSentences.add(cb.dataset.id);
+                else selectedSentences.delete(cb.dataset.id);
+            });
+        };
+
+        document.getElementById('download-list-btn').onclick = () => {
+            const items = getSelected();
+            const html = `<div class="list"><ul>${items.map(i => `<li><strong>${i.answer}</strong>: ${i.explanation}</li>`).join('')}</ul></div>`;
+            openPrintWindow(html, '重要語句リスト');
+        };
+
+        document.getElementById('download-sentence-quiz-btn').onclick = () => {
+            const items = getSelected();
+            const html = `<ol>${items.map(i => {
+                if (!i.en) return `<li>（例文なし: ${i.answer}）</li>`;
+                let actualWord = i.target_word || findAnswerFormInSentence(i.en, i.answer);
+                let sent = i.en;
+                try {
+                    const regex = new RegExp(`\\b${actualWord}\\b`, 'i');
+                    if (regex.test(sent)) sent = sent.replace(regex, '__________');
+                    else sent = sent.replace(actualWord, '__________');
+                } catch (e) { sent = sent.replace(actualWord, '__________'); }
+
+                return `<li>${sent}<br><small>${i.ja}</small></li>`;
+            }).join('')}</ol><div class="ans"><h3>解答</h3><p>${items.map(i => i.answer).join(', ')}</p></div>`;
+            openPrintWindow(html, '例文穴埋めテスト');
+        };
+
+
+        document.getElementById('download-en-quiz-btn').onclick = () => {
+            const items = getSelected();
+            const html = `<div class="list"><ul>${items.map(i => `<li>[日本語]: ${i.ja}<br>[英語]: __________</li>`).join('')}</ul></div><div class="ans"><h3>解答</h3><p>${items.map(i => i.answer).join(', ')}</p></div>`;
+            openPrintWindow(html, '英単語テスト');
+        };
+
+        document.getElementById('download-ja-quiz-btn').onclick = () => {
+            const items = getSelected();
+            const html = `<div class="list"><ul>${items.map(i => `<li>[英語]: ${i.answer}<br>[意味]: __________</li>`).join('')}</ul></div><div class="ans"><h3>解答</h3><p>${items.map(i => i.explanation.split('\n')[0]).join('<br>')}</p></div>`;
+            openPrintWindow(html, '意味テスト');
+        };
+
+        document.getElementById('download-mixed-quiz-btn').onclick = () => {
+            const items = getSelected();
+            const html = `<div class="list"><ul>${items.map(i => {
+                return Math.random() > 0.5
+                    ? `<li>[日本語]: ${i.ja}<br>[英語]: __________</li>`
+                    : `<li>[英語]: ${i.answer}<br>[意味]: __________</li>`;
+            }).join('')}</ul></div><div class="ans"><h3>解答</h3><p>${items.map(i => i.answer + ' / ' + i.explanation).join('<br>')}</p></div>`;
+            openPrintWindow(html, '英単語・意味混合テスト');
+        };
+
+        document.getElementById('download-sentence-mixed-quiz-btn').onclick = () => {
+            const items = getSelected();
+            const html = `<ol>${items.map(i => {
+                if (!i.en) {
+                    return `<li>[英語]: ${i.answer}<br>[意味]: __________</li>`;
+                }
+                if (Math.random() > 0.5) {
+                    let actualWord = i.target_word || findAnswerFormInSentence(i.en, i.answer);
+                    let sent = i.en;
+                    try {
+                        const regex = new RegExp(`\\b${actualWord}\\b`, 'i');
+                        if (regex.test(sent)) sent = sent.replace(regex, '__________');
+                        else sent = sent.replace(actualWord, '__________');
+                    } catch (e) { sent = sent.replace(actualWord, '__________'); }
+                    return `<li>${sent}<br><small>${i.ja}</small></li>`;
+                } else {
+                    return `<li>日本文を英語にしなさい: ${i.ja}<br>_____________________________________________</li>`;
+                }
+            }).join('')}</ol><div class="ans"><h3>解答</h3><p>${items.map(i => i.en || i.answer).join('<br>')}</p></div>`;
+            openPrintWindow(html, '例文混合テスト');
+        };
+
+        // 初期表示
+        document.addEventListener('DOMContentLoaded', renderChapter);
+    </script>
+</body>
+
+</html>
